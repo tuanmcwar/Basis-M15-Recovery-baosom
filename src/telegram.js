@@ -13,7 +13,7 @@ const telegram = axios.create({
     maxSockets: 2
   }),
 
-  timeout: 60000
+  timeout: config.TELEGRAM_TIMEOUT_MS
 });
 
 let queue = Promise.resolve();
@@ -74,7 +74,7 @@ export async function sendPhoto(
   const task = queue.then(async () => {
     log(`[TELEGRAM WAIT] ${symbol} | ${Date.now()-queuedAt}ms | PNG: ${imageBuffer.length} bytes`);
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < config.TELEGRAM_MAX_ATTEMPTS; attempt++) {
       if (Date.now() >= deadline) return null;
       const form = new FormData();
       if (replyId) form.append("reply_parameters", JSON.stringify({
@@ -136,7 +136,7 @@ export async function sendPhoto(
         if (
           error.response?.status === 429 &&
           retryAfter &&
-          attempt < 2
+          attempt + 1 < config.TELEGRAM_MAX_ATTEMPTS
         ) {
           if (Date.now() + (Number(retryAfter) + 1)*1000 >= deadline) return null;
           await sleep(
@@ -153,15 +153,15 @@ export async function sendPhoto(
 
   queue = task
     .catch(() => {})
-    .then(() => sleep(3100));
+    .then(() => sleep(config.TELEGRAM_SEND_GAP_MS));
 
   return task;
 }
 
-export async function cancelEarly(symbol, messageId, basis) {
+export async function cancelEarly(symbol, messageId, basis, reason = "") {
   const {data} = await telegram.post("/sendMessage", {
     chat_id: config.TELEGRAM_CHAT_ID,
-    text: `❌ ${symbol}.P || HỦY BÁO SỚM • Basis đóng nến ${basis.toFixed(2)}%`,
+    text: `❌ ${symbol}.P || HỦY BÁO SỚM • Basis đóng nến ${basis.toFixed(2)}%` + (reason ? "\n" + reason : ""),
     reply_parameters: {message_id: messageId, allow_sending_without_reply: true}
   });
   if (!data.ok) throw new Error("Không gửi được thông báo hủy");

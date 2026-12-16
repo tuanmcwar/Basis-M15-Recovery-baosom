@@ -8,7 +8,7 @@ import { config, log } from "../config.js";
 
 const STATE_FILE = path.join(
   config.DATA_DIR,
-  "extreme-state.json"
+  config.TIMEFRAME === "15m" ? "extreme-state.json" : `extreme-${config.TIMEFRAME}-state.json`
 );
 
 const TEMP_FILE =

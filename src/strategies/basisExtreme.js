@@ -44,7 +44,7 @@ export function processExtreme(instrument, recentCandles, endTime) {
   const latest = recentCandles?.at(-1);
   if (!latest || latest.closeTime !== endTime || latest.openTime !== endTime + 1 - config.INTERVAL_MS) return result(true);
   if (isExtremeProcessed(state, latest.openTime)) return result(false);
-  const signal = pumpSignal(recentCandles.at(-2), latest, config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT);
+  const signal = pumpSignal(recentCandles.at(-2), latest, config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT, config.BASIS_PUMP_SAME_SIGN);
   if (!signal) return result(true);
   let triggered = false;
   if (signal.direction) {

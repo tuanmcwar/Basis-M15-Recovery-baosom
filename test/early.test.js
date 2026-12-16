@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),'early-'));
-Object.assign(process.env,{DATA_DIR:temp, TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test',TIMEFRAME:'15m',BASIS_RECOVERY_ENABLED:'true',BASIS_RECOVERY_PERCENT:'2',BASIS_TRIGGER_PERCENT:'2.1',BASIS_TRIGGER_MIN_CANDLES:'2',BASIS_DIRECTION:'both'});
+Object.assign(process.env,{DOTENV_CONFIG_PATH:path.join(temp,".env"),DATA_DIR:temp,CHART_CANDLE_COUNT:'20',MIN_CLOSE_RISE_PERCENT:'3',RECOVERY_EARLY_ENABLED:'true',BASIS_TRIGGER_CONSECUTIVE:'true', TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test',TIMEFRAME:'15m',BASIS_RECOVERY_ENABLED:'true',BASIS_RECOVERY_PERCENT:'2',BASIS_TRIGGER_PERCENT:'2.1',BASIS_TRIGGER_MIN_CANDLES:'2',BASIS_DIRECTION:'both'});
 test.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
 const {preview,finishEarly}=await import('../src/early.js');
 const {getCaption}=await import('../src/telegram.js');

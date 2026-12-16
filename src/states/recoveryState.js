@@ -8,7 +8,9 @@ import { config, log } from "../config.js";
 
 const STATE_FILE = path.join(
   config.DATA_DIR,
-  "recovery-state.json"
+  config.TIMEFRAME === "15m" && config.BASIS_DIRECTION !== "positive"
+    ? (config.BASIS_DIRECTION === "negative" ? "recovery-negative-state.json" : "recovery-state.json")
+    : `recovery-${config.BASIS_DIRECTION}-${config.TIMEFRAME}-state.json`
 );
 
 const LEGACY_STATE_FILE = path.join(
@@ -30,6 +32,7 @@ const waitBuffer = new Int32Array(
 // ========================================
 
 function migrateOldState() {
+  if (config.BASIS_DIRECTION !== "both" || config.TIMEFRAME !== "15m") return;
 
   if (fs.existsSync(STATE_FILE)) {
     return;

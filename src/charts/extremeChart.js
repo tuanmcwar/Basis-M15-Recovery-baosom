@@ -46,7 +46,7 @@ function formatLabel(timestamp) {
 
 import { pumpSignal } from "../strategies/pumpSignal.js";
 function getBasisColor(previous, current) {
-  const signal = pumpSignal(previous, current, config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT);
+  const signal = pumpSignal(previous, current, config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT, config.BASIS_PUMP_SAME_SIGN);
   return signal?.direction ? COLORS[signal.direction] : COLORS.neutral;
 }
 
@@ -109,7 +109,7 @@ export function createExtremeChart(
   const top = headerHeight;
 
   const bottom = showFunding
-    ? headerHeight + priceHeight
+    ? headerHeight + priceHeight - config.CHART_GAP_HEIGHT
     : height - 30;
 
   const chartWidth =
@@ -122,7 +122,7 @@ export function createExtremeChart(
   // FUNDING PANEL POSITION
   // ========================================
 
-  const fundingTop = bottom;
+  const fundingTop = bottom + config.CHART_GAP_HEIGHT;
 
   const fundingBottom = showFunding
     ? fundingTop + fundingHeight
@@ -218,7 +218,7 @@ export function createExtremeChart(
 
   ctx.font = `bold 32px "${FONT_FAMILY}"`;
 
-  const latestSignal = pumpSignal(candles.at(-2), candles.at(-1), config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT);
+  const latestSignal = pumpSignal(candles.at(-2), candles.at(-1), config.INTERVAL_MS, config.BASIS_PUMP_POSITIVE_PERCENT, config.BASIS_PUMP_NEGATIVE_PERCENT, config.BASIS_PUMP_SAME_SIGN);
   const deltaLabel = latestSignal ? ` | Delta ${latestSignal.change > 0 ? "+" : ""}${latestSignal.change.toFixed(2)} pp` : "";
   ctx.fillText(
     `${symbol}.P - BASIS PUMP ${config.TIMEFRAME.toUpperCase()}${deltaLabel}`,

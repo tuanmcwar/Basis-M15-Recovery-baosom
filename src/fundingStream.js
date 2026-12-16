@@ -17,20 +17,9 @@ const WS_URL = config.FUNDING_WS_URL;
 
 const INTERVAL_MS = config.INTERVAL_MS;
 
-const RECONNECT_MS = Math.max(
-  1000,
-  config.FUNDING_WS_RECONNECT_SECONDS * 1000
-);
-
-const STALE_MS = Math.max(
-  5000,
-  config.FUNDING_WS_STALE_SECONDS * 1000
-);
-
-// Chờ thêm 3 giây để nhận các event
-// cuối nến có thể đến trễ.
-
-const FINALIZE_DELAY_MS = 3000;
+const RECONNECT_MS = config.FUNDING_WS_RECONNECT_SECONDS * 1000;
+const STALE_MS = config.FUNDING_WS_STALE_SECONDS * 1000;
+const FINALIZE_DELAY_MS = config.FUNDING_FINALIZE_DELAY_MS;
 
 // ==========================================
 // RUNTIME
@@ -67,7 +56,7 @@ function formatTime(timestamp = Date.now()) {
     "vi-VN",
     {
       timeZone:
-        config.TIMEZONE || "Asia/Ho_Chi_Minh",
+        config.TIMEZONE,
 
       hour12: false
     }
@@ -331,7 +320,7 @@ function connectWebSocket() {
   log("[FUNDING WS] Đang kết nối Binance...");
 
   const socket = new WebSocket(WS_URL, {
-    handshakeTimeout: 15000
+    handshakeTimeout: config.FUNDING_WS_HANDSHAKE_MS
   });
 
   ws = socket;

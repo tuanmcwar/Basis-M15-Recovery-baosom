@@ -227,7 +227,7 @@ async function request(
       );
 
       await sleep(
-        1000 * (attempt + 1)
+        config.API_RETRY_DELAY_MS * (attempt + 1)
       );
     }
   }

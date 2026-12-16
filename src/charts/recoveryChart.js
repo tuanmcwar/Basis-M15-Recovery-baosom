@@ -1,3 +1,4 @@
+import {canBridge, watchDirection, isRecovered} from "../recoveryRules.js";
 import { createCanvas } from "@napi-rs/canvas";
 import { config } from "../config.js";
 import { getFundingRate } from "../funding.js";
@@ -47,10 +48,6 @@ function getTriggerIndexes(candles) {
 
   const triggerIndexes = new Set();
 
-  const triggerPercent = Number(
-    config.BASIS_TRIGGER_PERCENT
-  );
-
   const minCandles = Number(
     config.BASIS_TRIGGER_MIN_CANDLES
   );
@@ -58,10 +55,6 @@ function getTriggerIndexes(candles) {
   const intervalMs = Number(
     config.INTERVAL_MS
   );
-
-  const directionMode = String(
-    config.BASIS_DIRECTION
-  ).toLowerCase();
 
   let sequence = [];
 
@@ -71,25 +64,15 @@ function getTriggerIndexes(candles) {
 
     const basis = Number(candle.basisRate);
 
-    const absBasis = Math.abs(basis);
-
-    const direction = Math.sign(basis);
-
-    const directionAllowed =
-      directionMode === "both" ||
-      (directionMode === "positive" && basis > 0) ||
-      (directionMode === "negative" && basis < 0);
-
-    const meetsTrigger =
-      Number.isFinite(basis) &&
-      absBasis >= triggerPercent &&
-      directionAllowed;
+    const direction = watchDirection(basis);
+    const meetsTrigger = Boolean(direction);
 
     const isConsecutive =
       i === 0 ||
       Number(candle.openTime) -
         Number(candles[i - 1].openTime) === intervalMs;
 
+    if (isConsecutive && canBridge(basis, previousDirection)) return;
     if (!meetsTrigger) {
 
       sequence = [];
@@ -133,7 +116,7 @@ function getBasisColor(
   isTrigger
 ) {
 
-  const absBasis = Math.abs(Number(basis));
+
 
   if (isTrigger) {
 
@@ -142,9 +125,7 @@ function getBasisColor(
 
   if (
     isLatest &&
-    absBasis < Number(
-      config.BASIS_RECOVERY_PERCENT
-    )
+    isRecovered(Number(basis))
   ) {
 
     return COLORS.recovery;
@@ -213,7 +194,7 @@ export function createBasisChart(
   const top = headerHeight;
 
   const bottom = showFunding
-    ? headerHeight + priceHeight
+    ? headerHeight + priceHeight - config.CHART_GAP_HEIGHT
     : height - 30;
 
   const chartWidth =
@@ -226,7 +207,7 @@ export function createBasisChart(
   // FUNDING PANEL POSITION
   // ========================================
 
-  const fundingTop = bottom;
+  const fundingTop = bottom + config.CHART_GAP_HEIGHT;
 
   const fundingBottom = showFunding
     ? fundingTop + fundingHeight
@@ -346,12 +327,12 @@ export function createBasisChart(
 
     {
       color: COLORS.trigger,
-      label: `Trigger >= ${config.BASIS_TRIGGER_PERCENT}%`
+      label: config.TRIGGER_LABEL
     },
 
     {
       color: COLORS.recovery,
-      label: `Recovery < ${config.BASIS_RECOVERY_PERCENT}%`
+      label: config.RECOVERY_LABEL
     },
 
     {
@@ -488,18 +469,12 @@ export function createBasisChart(
 
     candles.forEach((candle, i) => {
 
+      // Chấm đỏ lớn ở cả hai đầu khi Basis dưới ngưỡng cấu hình.
+      const basis = Number(candle.basisRate);
+      const highlight = Number.isFinite(basis) && basis < config.CHART_RED_BASIS_PERCENT - 1e-14;
       ctx.beginPath();
-
-      ctx.arc(
-        x(i),
-        y(candle[key]),
-        6,
-        0,
-        Math.PI * 2
-      );
-
-      ctx.fillStyle = color;
-
+      ctx.arc(x(i), y(candle[key]), highlight ? config.CHART_RED_DOT_RADIUS : config.CHART_DOT_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = highlight ? "#F5223B" : color;
       ctx.fill();
     });
   }

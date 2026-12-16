@@ -1,3 +1,4 @@
+import {canBridge, watchDirection, isRecovered, hasFreshWatch, checkCloseRise} from "../recoveryRules.js";
 import {
   config,
   log
@@ -27,26 +28,6 @@ import {
 // BASIS DIRECTION
 // ========================================
 
-function getDirection(basisRate) {
-
-  if (
-    basisRate >= config.BASIS_TRIGGER_PERCENT &&
-    config.BASIS_DIRECTION !== "negative"
-  ) {
-    return "positive";
-  }
-
-  if (
-    basisRate <= -config.BASIS_TRIGGER_PERCENT &&
-    config.BASIS_DIRECTION !== "positive"
-  ) {
-    return "negative";
-  }
-
-  return null;
-}
-
-// ========================================
 // FORMAT PERCENT
 // ========================================
 
@@ -98,7 +79,7 @@ function processCandle(
   state.lastProcessedOpenTime =
     candle.openTime;
 
-  const direction = getDirection(basis);
+  const direction = watchDirection(basis);
 
   // ========================================
   // ALREADY WATCHING
@@ -107,20 +88,13 @@ function processCandle(
   if (state.armed) {
 
     if (
-      absBasis <
-      config.BASIS_RECOVERY_PERCENT
+      isRecovered(basis)
     ) {
-
-      log(
-        `[RECOVERY] ${symbol} | ` +
-        `Basis: ${percent(basis)} | ` +
-        `Peak: ${percent(state.peakBasis)}`
-      );
 
       if (!allowAlert) {
 
         log(
-          `[RECOVERY HISTORY] ${symbol} Bỏ qua tín hiệu cũ`
+          `[RECOVERY SKIP] ${symbol} Bỏ qua tín hiệu cũ hoặc không đủ điều kiện`
         );
 
       } else if (isCooldown(state)) {
@@ -131,6 +105,7 @@ function processCandle(
 
       } else if (!state.pendingAlert) {
 
+        state.lastRecoveryOpenTime = candle.openTime;
         state.pendingAlert = {
 
           symbol,
@@ -155,7 +130,7 @@ function processCandle(
         };
 
         log(
-          `[RECOVERY QUEUE] ${symbol}`
+          `[RECOVERY QUEUE] ${symbol} | Basis: ${percent(basis)} | Peak: ${percent(state.peakBasis)}`
         );
       }
 
@@ -178,7 +153,7 @@ function processCandle(
         basis > 0
       );
 
-    if (reversed) {
+    if (reversed || (!direction && !canBridge(basis, state.direction))) {
 
       resetCycle(state);
 
@@ -200,6 +175,7 @@ function processCandle(
   // COUNT CONSECUTIVE CANDLES
   // ========================================
 
+  if (canBridge(basis, state.direction)) return;
   if (!direction) {
 
     resetCycle(state);
@@ -359,9 +335,16 @@ export async function processRecovery(
 
   for (const candle of candles) {
 
-    const allowAlert =
-      candle.openTime === expectedOpenTime;
-
+    const current = candle.openTime === expectedOpenTime;
+    let allowAlert = current && candle.closeTime === endTime &&
+      hasFreshWatch(recentCandles, expectedOpenTime, state);
+    if (allowAlert && state.armed && isRecovered(candle.basisRate)) {
+      const priceCheck = checkCloseRise(recentCandles);
+      if (!priceCheck.ok) {
+        log(`[RECOVERY PRICE] ${symbol} | ${priceCheck.reason}`);
+        allowAlert = false;
+      }
+    }
     processCandle(
       symbol,
       candle,

@@ -7,7 +7,8 @@ export function pumpSignal(
   current,
   interval,
   positive,
-  negative
+  negative,
+  sameSign = true
 ) {
   // Kiểm tra hai nến liên tiếp
   if (
@@ -41,7 +42,7 @@ export function pumpSignal(
   // POSITIVE PUMP
   // Hai nến đều dương và Basis tăng đủ ngưỡng
   if (
-    before > 0 &&
+    (!sameSign || before > 0) &&
     after > 0 &&
     change >= positive - epsilon
   ) {
@@ -51,7 +52,7 @@ export function pumpSignal(
   // NEGATIVE PUMP
   // Hai nến đều âm và Basis giảm đủ ngưỡng
   else if (
-    before < 0 &&
+    (!sameSign || before < 0) &&
     after < 0 &&
     change <= -negative + epsilon
   ) {

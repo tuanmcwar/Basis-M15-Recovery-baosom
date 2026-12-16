@@ -1,3 +1,4 @@
+import {isRecovered, hasFreshWatch, checkCloseRise} from "./recoveryRules.js";
 import pLimit from "p-limit";
 import {config, log} from "./config.js";
 import {getBasisCandles, getSymbols} from "./binance.js";
@@ -11,7 +12,8 @@ export function rememberSymbols(items) { instruments = [...items]; }
 export function stopEarly() { generation++; clearTimeout(timer); }
 
 export function eligible(state, openTime) {
-  return state.armed && !state.pendingAlert && !isCooldown(state) &&
+  return config.BASIS_RECOVERY_ENABLED && config.RECOVERY_EARLY_ENABLED &&
+    state.armed && !state.pendingAlert && !isCooldown(state) &&
     state.lastProcessedOpenTime === openTime - config.INTERVAL_MS &&
     state.early?.openTime !== openTime;
 }
@@ -24,9 +26,10 @@ export async function preview(item, openTime, deadline, active, fetch = getBasis
   const end = openTime + config.INTERVAL_MS - 1;
   const candles = await fetch(item, end, config.CHART_CANDLE_COUNT);
   const last = candles.at(-1);
-  if (!active() || !eligible(state, openTime) || candles.length < 2 ||
+  if (!active() || sending.has(symbol) || !eligible(state, openTime) || candles.length < 2 ||
       last.openTime !== openTime || last.closeTime !== end ||
-      !Number.isFinite(last.basisRate) || Math.abs(last.basisRate) >= config.BASIS_RECOVERY_PERCENT) return;
+      !isRecovered(last.basisRate) ||
+      !hasFreshWatch(candles, openTime, state) || !checkCloseRise(candles).ok) return;
   const image = createBasisChart(symbol, candles, true);
   if (!active()) return;
   const task = send(symbol, image, "EARLY", undefined, deadline).then(message => {
@@ -54,7 +57,7 @@ export function startEarly(boundary, serverTime) {
       await Promise.all(watching.map(i => limit(() =>
         preview(i, open, deadline, active).catch(e => log(`[EARLY] ${i.symbol} ${e.message}`)))));
     } catch (e) { log(`[EARLY] ${e.message}`); }
-    if (active()) timer = setTimeout(poll, 3000);
+    if (active()) timer = setTimeout(poll, config.RECOVERY_POLL_SECONDS * 1000);
   }
   timer = setTimeout(poll, Math.max(0, boundary - serverTime -
     Math.min(config.INTERVAL_MS, config.RECOVERY_EARLY_SECONDS * 1000)));
@@ -74,8 +77,9 @@ export async function finishEarly(item, candles, end, deliver, cancel = cancelEa
   if (!state.early || state.early.openTime !== last.openTime || last.closeTime !== end) return;
   if (state.pendingAlert?.recoveryOpenTime === last.openTime) {
     await deliver(item, candles);
-  } else if (Math.abs(last.basisRate) >= config.BASIS_RECOVERY_PERCENT) {
-    await cancel(symbol, state.early.messageId, last.basisRate);
+  } else if (state.lastProcessedOpenTime === last.openTime && Number.isFinite(last.basisRate)) {
+    const reason = checkCloseRise(candles).reason;
+    await cancel(symbol, state.early.messageId, last.basisRate, reason);
     delete state.early;
   }
   saveState();

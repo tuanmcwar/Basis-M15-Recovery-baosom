@@ -8,7 +8,7 @@ import { config } from "./config.js";
 // ==========================================
 
 const DATA_DIR = path.resolve(
-  config.DATA_DIR || process.env.DATA_DIR || "./data"
+  config.DATA_DIR
 );
 
 const FUNDING_FILE = path.join(
@@ -16,10 +16,7 @@ const FUNDING_FILE = path.join(
   `funding-history-${config.TIMEFRAME}.json`
 );
 
-const MAX_HISTORY = Math.max(
-  1,
-  Math.trunc(config.FUNDING_HISTORY_LIMIT || 20)
-);
+const MAX_HISTORY = config.FUNDING_HISTORY_LIMIT;
 
 let history = {};
 let loaded = false;
@@ -104,7 +101,7 @@ function loadFundingHistory() {
 }
 
 // ==========================================
-// KEEP LAST 20 CANDLES
+// KEEP CONFIGURED HISTORY
 // ==========================================
 
 function trimHistory(symbol) {

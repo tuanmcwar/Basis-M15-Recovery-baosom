@@ -89,7 +89,7 @@ async function scheduleNext() {
     if (!stopped) {
       timer = setTimeout(
         scheduleNext,
-        10000
+        config.SCHEDULER_RETRY_SECONDS * 1000
       );
     }
   }

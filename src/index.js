@@ -110,9 +110,10 @@ async function main() {
   );
 
   if (config.BASIS_RECOVERY_ENABLED) {
-
+    console.log(`Close filter    : ${config.MIN_CLOSE_RISE_PERCENT}% | ${config.CHART_CANDLE_COUNT} candles`);
+    console.log(`Early           : ${config.RECOVERY_EARLY_ENABLED ? config.RECOVERY_EARLY_SECONDS + "s / poll " + config.RECOVERY_POLL_SECONDS + "s" : "OFF"}`);
     console.log(
-      `Trigger Basis   : >= ${config.BASIS_TRIGGER_PERCENT}%`
+      "TRIGGER        : " + config.TRIGGER_LABEL
     );
 
     console.log(
@@ -124,7 +125,7 @@ async function main() {
     );
 
     console.log(
-      `Recovery Basis  : < ${config.BASIS_RECOVERY_PERCENT}%`
+      "RECOVERY        : " + config.RECOVERY_LABEL
     );
 
     console.log(
